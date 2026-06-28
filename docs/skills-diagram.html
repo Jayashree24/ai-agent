@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>OK Raptor AI Agent — Skills Architecture</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(circle at top, #121826 0%, #05070c 55%, #000 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 36px 24px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #e0e6f0;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 1px;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #8892a8;
+    margin-bottom: 32px;
+    letter-spacing: 0.5px;
+  }
+
+  .sections {
+    display: flex;
+    gap: 28px;
+    width: 100%;
+    max-width: 1200px;
+    align-items: stretch;
+  }
+
+  .section {
+    flex: 1;
+    border-radius: 16px;
+    padding: 24px 22px 20px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section.today {
+    background: linear-gradient(180deg, #1a1520 0%, #12101a 100%);
+    border: 1.5px solid #3a2a50;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    max-width: 340px;
+  }
+  .section.future {
+    background: linear-gradient(180deg, #0d1a22 0%, #0a1520 100%);
+    border: 1.5px solid #1b5e30;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4), 0 0 40px rgba(76,175,80,0.06);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+  .section.today .section-label {
+    background: #2a1f3a;
+    color: #b39ddb;
+  }
+  .section.future .section-label {
+    background: #1b3a20;
+    color: #81c784;
+  }
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #dce5f6;
+  }
+
+  .today-desc {
+    font-size: 12px;
+    color: #7a7a9a;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  .today-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .today-item {
+    background: linear-gradient(135deg, #1e1a2a, #18152a);
+    border: 1px solid #3a3060;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .today-item .ti-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #c0b0e0;
+    margin-bottom: 3px;
+  }
+  .today-item .ti-desc {
+    font-size: 10.5px;
+    color: #8078a0;
+    line-height: 1.4;
+  }
+
+  .today-result {
+    margin-top: 14px;
+    background: linear-gradient(90deg, #3a2050, #2a1540);
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: center;
+  }
+  .today-result .tr-text {
+    font-size: 12px;
+    color: #b89adb;
+    font-weight: 600;
+  }
+
+  .vs-divider {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .vs-line {
+    width: 2px;
+    height: 60px;
+    background: linear-gradient(180deg, transparent, #3a4a6a, transparent);
+  }
+  .vs-text {
+    font-size: 14px;
+    font-weight: 800;
+    color: #4a6a8a;
+    letter-spacing: 2px;
+  }
+
+  /* --- Future panel: two knowledge layers --- */
+  .knowledge-layer {
+    margin-bottom: 16px;
+  }
+  .layer-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .layer-icon { font-size: 18px; }
+  .layer-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .layer-subtitle {
+    font-size: 10px;
+    font-weight: 400;
+    margin-left: 4px;
+  }
+
+  .claude-layer .layer-title { color: #ffb74d; }
+  .claude-layer .layer-subtitle { color: #a08060; }
+  .skills-layer .layer-title { color: #81c784; }
+  .skills-layer .layer-subtitle { color: #5a8a60; }
+
+  .claude-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .claude-chip {
+    background: linear-gradient(135deg, #2a2010, #1e1a0e);
+    border: 1px solid #5a4a20;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #e0c880;
+  }
+  .claude-chip .chip-sub {
+    font-size: 9px;
+    font-weight: 400;
+    color: #a09060;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .divider-line {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #2a3a4a, transparent);
+    margin: 16px 0;
+  }
+
+  .router {
+    background: linear-gradient(135deg, #142a1e, #102418);
+    border: 1.5px solid #2e6e3e;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .router-icon { font-size: 22px; flex-shrink: 0; }
+  .router-text .rt-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #a0d8a8;
+  }
+  .router-text .rt-sub {
+    font-size: 10px;
+    color: #6a9a7a;
+    margin-top: 1px;
+  }
+
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .skill-card {
+    background: linear-gradient(135deg, #122a1a, #0e2014);
+    border: 1.5px solid #2e7d42;
+    border-radius: 10px;
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: transform 0.2s;
+  }
+  .skill-card:hover { transform: translateY(-2px); }
+  .skill-card.placeholder {
+    background: linear-gradient(135deg, #1a2235, #141d2e);
+    border: 1.5px dashed #3a5a70;
+  }
+
+  .skill-icon { font-size: 22px; margin-bottom: 5px; }
+  .skill-name { font-size: 11px; font-weight: 700; color: #c8e6c9; margin-bottom: 3px; }
+  .skill-desc { font-size: 9px; color: #6a9a7a; line-height: 1.4; }
+  .skill-card.placeholder .skill-name { color: #8aa0b0; }
+  .skill-card.placeholder .skill-desc { color: #6a7a8a; }
+
+  .future-result {
+    margin-top: 14px;
+    background: linear-gradient(90deg, #1b5e20, #2e7d32);
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: center;
+  }
+  .future-result .fr-text {
+    font-size: 12px;
+    color: #c8e6c9;
+    font-weight: 600;
+  }
+
+  .bottom-msg {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 14px;
+    color: #8892a8;
+    line-height: 1.7;
+    max-width: 750px;
+  }
+  .bottom-msg strong {
+    color: #60a5fa;
+  }
+</style>
+</head>
+<body>
+
+<h1>OK Raptor AI Agent — Skill-Based Architecture</h1>
+<p class="subtitle">Domain knowledge, encoded as skills. More skills, smarter agent.</p>
+
+<div class="sections">
+
+  <!-- TODAY -->
+  <div class="section today">
+    <div class="section-header">
+      <div class="section-label">Today</div>
+      <div class="section-title">Generic Agent</div>
+    </div>
+
+    <div class="today-desc">
+      One generic skill shared by all teams. Agent definitions have minimal Go hints.
+    </div>
+
+    <div class="today-items">
+      <div class="today-item">
+        <div class="ti-name">dev.md</div>
+        <div class="ti-desc">Generic skill — explore, plan, implement, test rules, commit format. Not Go-specific, not team-specific.</div>
+      </div>
+      <div class="today-item">
+        <div class="ti-name">ok-develop.md</div>
+        <div class="ti-desc">Agent definition — ~30 lines of Go hints: run go build, go vet, mutex pointer tip.</div>
+      </div>
+      <div class="today-item">
+        <div class="ti-name">ok-review.md</div>
+        <div class="ti-desc">Agent definition — review checklist: AC verification, truth tables, architectural compliance.</div>
+      </div>
+    </div>
+
+    <div class="today-result">
+      <div class="tr-text">⚠️ Works, but generic — misses team patterns, causes rework loops</div>
+    </div>
+  </div>
+
+  <!-- VS DIVIDER -->
+  <div class="vs-divider">
+    <div class="vs-line"></div>
+    <div class="vs-text">VS</div>
+    <div class="vs-line"></div>
+  </div>
+
+  <!-- FUTURE -->
+  <div class="section future">
+    <div class="section-header">
+      <div class="section-label">With Skills</div>
+      <div class="section-title">Domain-Expert Agent</div>
+    </div>
+
+    <!-- CLAUDE.md Layer -->
+    <div class="knowledge-layer claude-layer">
+      <div class="layer-header">
+        <div class="layer-icon">📄</div>
+        <div class="layer-title">CLAUDE.md <span class="layer-subtitle">— lives in repo, code knowledge</span></div>
+      </div>
+      <div class="claude-items">
+        <div class="claude-chip">Repo-specific patterns, build commands, conventions <span class="chip-sub">Lives in each repo — auto-loaded by the agent, stays in sync with the code</span></div>
+      </div>
+    </div>
+
+    <div class="divider-line"></div>
+
+    <!-- Skills Layer -->
+    <div class="knowledge-layer skills-layer">
+      <div class="layer-header">
+        <div class="layer-icon">🧩</div>
+        <div class="layer-title">Skills <span class="layer-subtitle">— loaded by agent, task-type process knowledge</span></div>
+      </div>
+
+      <div class="router">
+        <div class="router-icon">🧠</div>
+        <div class="router-text">
+          <div class="rt-title">Skill Router</div>
+          <div class="rt-sub">Agent reads the ticket and selects the right skill</div>
+        </div>
+      </div>
+
+      <div class="skills-grid">
+        <div class="skill-card">
+          <div class="skill-icon">⚙️</div>
+          <div class="skill-name">OK Go Developer</div>
+          <div class="skill-desc">How to approach bug fixes, scope changes, verify against AC</div>
+        </div>
+
+        <div class="skill-card">
+          <div class="skill-icon">🔍</div>
+          <div class="skill-name">OK Go Reviewer</div>
+          <div class="skill-desc">Team-specific review process, quality gates, rework criteria</div>
+        </div>
+
+        <div class="skill-card">
+          <div class="skill-icon">🐳</div>
+          <div class="skill-name">Go Base Image Upgrade &amp; CVE Fix</div>
+          <div class="skill-desc">Upgrade Go base images, fix vulnerabilities</div>
+        </div>
+
+        <div class="skill-card">
+          <div class="skill-icon">📋</div>
+          <div class="skill-name">Taxonomy Version Update</div>
+          <div class="skill-desc">Update detection taxonomy version</div>
+        </div>
+
+        <div class="skill-card">
+          <div class="skill-icon">📝</div>
+          <div class="skill-name">Fed CR Request Ticket</div>
+          <div class="skill-desc">Populate change requests with stories, PRs, feature flags</div>
+        </div>
+
+        <div class="skill-card placeholder">
+          <div class="skill-icon">➕</div>
+          <div class="skill-name">Your Skill Here</div>
+          <div class="skill-desc">Any repetitive task can become a skill</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="future-result">
+      <div class="fr-text">✅ Pattern-accurate, fewer rework loops, first-pass quality</div>
+    </div>
+  </div>
+
+</div>
+
+<p class="bottom-msg">
+  <strong>CLAUDE.md</strong> teaches the agent <em>how the code works</em> — stays in sync with the repo.<br>
+  <strong>Skills</strong> teach the agent <em>how to approach each type of task</em> — process expertise.<br>
+  Together they give the agent both domain knowledge and task expertise.
+</p>
+<p class="bottom-msg" style="margin-top: 14px; font-size: 12px; color: #6a7a8a;">
+  💡 Agent accuracy starts with well-structured tickets — AC, scope, and constraints.<br>
+  A <strong style="color: #ffb74d;">Jira Ticket Creator</strong> skill already exists — can be reused by OK team to help write AI-friendly tickets.
+</p>
+
+</body>
+</html>
